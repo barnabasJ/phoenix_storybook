@@ -189,6 +189,9 @@ defmodule PhoenixStorybook.Rendering.ComponentRenderer do
   end
 
   defp eval_component_heex(fun_or_mod, heex, opts, assigns) do
+    # LiveView 1.2 removed TagEngine's EEx.Engine integration
+    # (TagEngine.compile/2 validates its options strictly and no longer
+    # accepts being driven through EEx.compile_string). Compile directly.
     quoted_code =
       TagEngine.compile(heex,
         caller: __ENV__,
