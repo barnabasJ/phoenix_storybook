@@ -1,4 +1,5 @@
 // phoenix and phoenix_live_view are loaded from host app dependencies (see JSAssets module)
+import { browserStorage } from "./lib/browser_storage";
 import { ColorModeHook } from "./lib/color_mode_hook";
 import { SearchHook } from "./lib/search_hook";
 import { SidebarHook } from "./lib/sidebar_hook";
@@ -20,9 +21,6 @@ const socketPath = document.querySelector("html").getAttribute("phx-socket") || 
 
 const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content");
 
-const selectedColorMode = ColorModeHook.selectedColorMode();
-const actualColorMode = ColorModeHook.actualColorMode(selectedColorMode);
-
 const psbHooks = {
   "PhoenixStorybook.StoryHook": StoryHook,
   "PhoenixStorybook.SearchHook": SearchHook,
@@ -35,6 +33,8 @@ const liveSocket = new LiveView.LiveSocket(socketPath, Phoenix.Socket, {
   hooks: { ...window.storybook.Hooks, ...psbHooks },
   uploaders: window.storybook.Uploaders,
   params: (_liveViewName) => {
+    const selectedColorMode = ColorModeHook.selectedColorMode();
+    const actualColorMode = ColorModeHook.actualColorMode(selectedColorMode);
     return {
       _csrf_token: csrfToken,
       extra: window.storybook.Params,
@@ -42,6 +42,8 @@ const liveSocket = new LiveView.LiveSocket(socketPath, Phoenix.Socket, {
       color_mode: actualColorMode,
     };
   },
+  localStorage: browserStorage("localStorage"),
+  sessionStorage: browserStorage("sessionStorage"),
   ...window.storybook.LiveSocketOptions,
 });
 

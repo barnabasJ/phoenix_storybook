@@ -1,6 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" phx-socket={live_socket_path(@conn)} style="height: 100%; margin: 0;">
+<html
+  lang="en"
+  phx-socket={live_socket_path(@conn)}
+  style="height: 100%; margin: 0;"
+  data-psb-color-mode={to_string(color_mode?(@conn))}
+  data-psb-color-mode-frame="true"
+  data-psb-color-mode-dark-class={color_mode_class(@conn, :dark)}
+  data-psb-color-mode-light-class={color_mode_class(@conn, :light)}
+>
   <head>
+    <script nonce={csp_nonce(@conn, :script)}><%= raw(color_mode_bootstrap()) %></script>
     <%= if csrf?(@conn) do %>
       {csrf_meta_tag()}
     <% end %>

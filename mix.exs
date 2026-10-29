@@ -91,7 +91,7 @@ defmodule PhoenixStorybook.MixProject do
     [
       maintainers: ["Christian Blavier"],
       files:
-        ~w(mix.exs priv lib guides README.md LICENSE.md CHANGELOG.md CONTRIBUTING.md .formatter.exs),
+        ~w(mix.exs priv lib guides README.md LICENSE.md CHANGELOG.md CONTRIBUTING.md .formatter.exs assets/js/lib/color_mode.js),
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/phenixdigital/phoenix_storybook"}
     ]

@@ -1,4 +1,5 @@
 // phoenix and phoenix_live_view are loaded from host app dependencies (see JSAssets module)
+import { browserStorage } from "./lib/browser_storage";
 import { ColorModeHook } from "./lib/color_mode_hook";
 import { warnReservedHooks } from "./lib/warn_reserved_hooks";
 
@@ -32,6 +33,8 @@ const liveSocket = new LiveView.LiveSocket(socketPath, Phoenix.Socket, {
       _csrf_token: csrfToken,
     };
   },
+  localStorage: browserStorage("localStorage"),
+  sessionStorage: browserStorage("sessionStorage"),
   ...window.storybook.LiveSocketOptions,
 });
 

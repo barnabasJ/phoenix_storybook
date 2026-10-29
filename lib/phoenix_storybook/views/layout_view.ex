@@ -1,5 +1,9 @@
 defmodule PhoenixStorybook.LayoutView do
-  @moduledoc false
+  @moduledoc """
+  Storybook layouts and their shared synchronous color-mode initializer.
+
+  Architecture: [Storybook first paint](../../../../../documentation/architecture/testing/visual-snapshot-tests.md#storybook-color-mode-before-first-paint).
+  """
   use Phoenix.Component
   use PhoenixStorybook.Web, :view
 
@@ -8,6 +12,21 @@ defmodule PhoenixStorybook.LayoutView do
   alias PhoenixStorybook.{AssetHelpers, JSAssets}
   alias PhoenixStorybook.{FolderEntry, StoryEntry}
   alias PhoenixStorybook.ThemeHelpers
+
+  @color_mode_source Path.expand("../../../assets/js/lib/color_mode.js", __DIR__)
+  @external_resource @color_mode_source
+  @color_mode_bootstrap File.read!(@color_mode_source)
+
+  @doc false
+  @spec color_mode_bootstrap() :: String.t()
+  def color_mode_bootstrap, do: @color_mode_bootstrap
+
+  @spec color_mode_class(conn :: Plug.Conn.t(), mode :: :dark | :light) :: String.t() | nil
+  defp color_mode_class(conn, :dark),
+    do: storybook_setting(conn, :color_mode_sandbox_dark_class, "dark")
+
+  defp color_mode_class(conn, :light),
+    do: storybook_setting(conn, :color_mode_sandbox_light_class)
 
   def render_breadcrumb(socket, story_path, opts \\ []) do
     assigns = %{

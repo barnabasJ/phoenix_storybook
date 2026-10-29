@@ -61,3 +61,44 @@ In your application, ensure that the dark mode class is applied to your DOM elem
   ...
 </html>
 ```
+
+## Before first paint and after connection
+
+The root and iframe layouts run one synchronous head initializer before application assets.
+It reads `psb_selected_color_mode` from localStorage and resolves `system` through
+`matchMedia("(prefers-color-scheme: dark)")`. Unknown stored values use `system`.
+If storage is denied, the document uses the system preference and keeps later
+picker choices in memory. Both Storybook LiveSocket constructors also use guarded
+local/session storage adapters. A denied getter or storage method switches that
+adapter to document-local string/null get/set/remove behavior, so connection and
+history/debug bookkeeping can continue. Explicit host `LiveSocketOptions` storage
+overrides keep precedence. In-memory state does not persist across page loads. If media queries are unavailable, system resolves to light.
+
+The initializer applies the configured dark or light classes to the document root,
+and applies `psb:dark` for Storybook chrome. It preserves unrelated root classes.
+The inline script uses the existing Storybook script CSP nonce. Configure that
+nonce through the supported router CSP options when the host uses a nonce policy.
+When `color_mode: false`, the resolver does not change the root palette classes.
+
+The live hook uses this same resolver. Picker events, system preference changes
+and cross-document storage events update the root and send the resolved mode to
+`StoryLive.handle_event/3` through `psb:set-color-mode`. LiveSocket evaluates the
+current selected and actual modes each time it connects, including reconnects.
+The hook removes its exact event listeners when it is destroyed.
+
+Iframe URLs with an explicit `color_mode=light` or `color_mode=dark` use that mode
+before storage or system preferences. This matches `ComponentIframeLive.mount/3`.
+An invalid or absent iframe mode uses the normal preference resolver. Parent
+variation rendering identifies iframe instances by mode, so changing the parent
+mode creates the corresponding iframe document.
+
+The canonical resolver is `assets/js/lib/color_mode.js`. LayoutView embeds it at
+compile time; both browser bundles import it. The package includes that exact
+source file. After changing the hook or connect parameters, rebuild both JavaScript
+bundles before recompiling the host: JSAssets embeds the built `priv/static/js`
+files at compile time. Source edits alone do not update an already compiled host.
+
+[Executable stories](../documentation/user/component-developer/color-modes/README.md)
+cover rendered ordering/nonces and the actual resolver. A real browser must also
+verify computed styles with LiveView mounting blocked, then after join and mode
+changes. Structural tests do not establish absence of a visible flash.
