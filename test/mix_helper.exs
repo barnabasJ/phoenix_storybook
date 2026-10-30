@@ -1,10 +1,11 @@
 # https://github.com/phoenixframework/phoenix/blob/master/installer/test/mix_helper.exs
-Mix.shell(Mix.Shell.Process)
+Code.require_file("isolated_mix_case_helper.exs", __DIR__)
 
 defmodule PhoenixStorybook.MixHelper do
   import ExUnit.Assertions
 
-  def tmp_path, do: Path.expand("../tmp", __DIR__)
+  @spec tmp_path() :: String.t()
+  def tmp_path, do: System.fetch_env!("PSB_MIX_TMP")
 
   def in_tmp_project(which, function) do
     conf_before = Application.get_env(:phoenix, :generators) || []
@@ -12,11 +13,9 @@ defmodule PhoenixStorybook.MixHelper do
     path = Path.join([tmp_dir, to_string(which)])
 
     try do
-      File.rm_rf!(path)
       File.mkdir_p!(path)
       File.cd!(path, function)
     after
-      File.rm_rf!(tmp_dir)
       Application.put_env(:phoenix, :generators, conf_before)
     end
   end

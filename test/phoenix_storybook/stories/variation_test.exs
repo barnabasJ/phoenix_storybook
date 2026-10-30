@@ -1,9 +1,11 @@
 defmodule PhoenixStorybook.Stories.VariationTest do
+  @moduledoc "Architecture: [Storybook reflection contracts](../../../../../documentation/architecture/testing/visual-snapshot-tests.md#storybook-variation-and-source-contracts)."
   use ExUnit.Case, async: true
 
   alias PhoenixStorybook.Stories.{Variation, VariationGroup}
 
   describe "Variation struct" do
+    @tag story: "US-PSB-VAR-01"
     test "can be created with required fields only" do
       variation = %Variation{id: :test}
 
@@ -16,6 +18,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert variation.template == :unset
     end
 
+    @tag story: "US-PSB-VAR-02"
     test "can be created with all fields including note" do
       variation = %Variation{
         id: :test,
@@ -36,6 +39,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert variation.template == "<div>test</div>"
     end
 
+    @tag story: "US-PSB-VAR-03"
     test "note field accepts markdown content" do
       markdown_note = """
       This variation demonstrates:
@@ -60,6 +64,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert variation.note == markdown_note
     end
 
+    @tag story: "US-PSB-VAR-04"
     test "note field can be nil" do
       variation = %Variation{id: :no_note}
       assert variation.note == nil
@@ -67,6 +72,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
   end
 
   describe "VariationGroup struct" do
+    @tag story: "US-PSB-VAR-05"
     test "can be created with required fields only" do
       variations = [
         %Variation{id: :first},
@@ -85,6 +91,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert group.template == :unset
     end
 
+    @tag story: "US-PSB-VAR-06"
     test "can be created with all fields including note" do
       variations = [
         %Variation{id: :first},
@@ -106,6 +113,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert group.template == "<div>group template</div>"
     end
 
+    @tag story: "US-PSB-VAR-07"
     test "note field accepts markdown content for groups" do
       markdown_note = """
       # Group Overview
@@ -136,6 +144,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert group.note == markdown_note
     end
 
+    @tag story: "US-PSB-VAR-08"
     test "can mix variations with and without notes" do
       variations = [
         %Variation{
@@ -163,6 +172,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
       assert Enum.at(group.variations, 2).note == "This has **markdown** and `code`."
     end
 
+    @tag story: "US-PSB-VAR-09"
     test "enforces required fields" do
       # Should raise when missing required :id
       assert_raise ArgumentError, fn ->
@@ -177,6 +187,7 @@ defmodule PhoenixStorybook.Stories.VariationTest do
   end
 
   describe "pattern matching" do
+    @tag story: "US-PSB-VAR-10"
     test "can pattern match on variation with note" do
       variation = %Variation{
         id: :test,
@@ -184,28 +195,20 @@ defmodule PhoenixStorybook.Stories.VariationTest do
         note: "Test note"
       }
 
-      case variation do
-        %Variation{id: id, note: note} when not is_nil(note) ->
-          assert id == :test
-          assert note == "Test note"
-
-        _ ->
-          flunk("Should match variation with note")
-      end
+      assert %Variation{id: id, note: note} = variation
+      assert id == :test
+      assert note == "Test note"
     end
 
+    @tag story: "US-PSB-VAR-11"
     test "can pattern match on variation without note" do
       variation = %Variation{id: :test}
 
-      case variation do
-        %Variation{id: id, note: nil} ->
-          assert id == :test
-
-        _ ->
-          flunk("Should match variation without note")
-      end
+      assert %Variation{id: id, note: nil} = variation
+      assert id == :test
     end
 
+    @tag story: "US-PSB-VAR-12"
     test "can pattern match on variation group with note" do
       group = %VariationGroup{
         id: :test_group,
@@ -213,14 +216,9 @@ defmodule PhoenixStorybook.Stories.VariationTest do
         variations: [%Variation{id: :test}]
       }
 
-      case group do
-        %VariationGroup{id: id, note: note} when not is_nil(note) ->
-          assert id == :test_group
-          assert note == "Group note"
-
-        _ ->
-          flunk("Should match variation group with note")
-      end
+      assert %VariationGroup{id: id, note: note} = group
+      assert id == :test_group
+      assert note == "Group note"
     end
   end
 end
