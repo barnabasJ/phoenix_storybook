@@ -51,7 +51,11 @@ defmodule PhoenixStorybook.ColorModeBootstrapTest do
   @tag story: "US-PSB-THEME-03"
   test "actual shared JavaScript resolves persistence, media, denial, disabled and iframe paths" do
     script = Path.expand("../../javascript/color_mode_test.mjs", __DIR__)
-    node = System.find_executable("node") || flunk("Node.js is required for the shared theme resolver proof")
+
+    node =
+      System.find_executable("node") ||
+        flunk("Node.js is required for the shared theme resolver proof")
+
     {output, status} = System.cmd(node, ["--test", script], stderr_to_stdout: true)
     assert status == 0, output
   end
@@ -66,7 +70,11 @@ defmodule PhoenixStorybook.ColorModeBootstrapTest do
       |> Plug.Conn.put_private(:csp_nonce_assign_key, %{script: :script_nonce})
       |> Plug.Conn.assign(:script_nonce, "owned-nonce")
 
-    Phoenix.View.render_to_string(LayoutView, template, [conn: conn, inner_content: ""] ++ assigns)
+    Phoenix.View.render_to_string(
+      LayoutView,
+      template,
+      [conn: conn, inner_content: ""] ++ assigns
+    )
   end
 
   defp assert_before(html, first, second) do

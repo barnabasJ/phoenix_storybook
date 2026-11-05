@@ -10,3 +10,4 @@ They do not introduce a Makewright end-user workflow.
 - [Variation structures](variation-structures/README.md)
 - [Story source access and extraction](story-source/README.md)
 - [Isolated real Mix tasks](mix-task-isolation/README.md)
+- [Markdown rendering](markdown-rendering/README.md)

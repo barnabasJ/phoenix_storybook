@@ -174,7 +174,7 @@ defmodule PhoenixStorybook.Sidebar do
                 </.link>
               </div>
             <% _ -> %>
-              <%= nil %>
+              {nil}
           <% end %>
         </li>
       <% end %>

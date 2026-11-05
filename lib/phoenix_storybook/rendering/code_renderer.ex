@@ -9,7 +9,7 @@ defmodule PhoenixStorybook.Rendering.CodeRenderer do
   import Phoenix.Component
 
   alias Makeup.Formatters.HTML.HTMLFormatter
-  alias Makeup.Lexers.{ElixirLexer, HEExLexer}
+  alias Makeup.Lexers.{ElixirLexer, HEExLexer, HTMLLexer}
   alias Phoenix.HTML
   alias PhoenixStorybook.Rendering.{RenderingContext, RenderingVariation}
   alias PhoenixStorybook.Stories.Attr
@@ -271,9 +271,16 @@ defmodule PhoenixStorybook.Rendering.CodeRenderer do
     code =
       if format? do
         case lang do
-          :elixir -> code |> ElixirLexer.lex() |> HTMLFormatter.format_inner_as_binary([])
-          :heex -> code |> HEExLexer.lex() |> HTMLFormatter.format_inner_as_binary([])
-          _ -> code
+          :elixir ->
+            code |> ElixirLexer.lex() |> HTMLFormatter.format_inner_as_binary([])
+
+          :heex ->
+            code
+            |> HEExLexer.lex(outer_lexer: HTMLLexer)
+            |> HTMLFormatter.format_inner_as_binary([])
+
+          _ ->
+            code
         end
       else
         code

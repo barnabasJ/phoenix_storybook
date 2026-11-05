@@ -7,41 +7,47 @@ defmodule PhoenixStorybook.Stories.DocTest do
   alias PhoenixStorybook.Stories.Doc
 
   describe "fetch_doc_as_html/2" do
+    @tag story: "US-PSB-MD-13"
     test "it returns a function component documentation" do
-      assert %Doc{
-               header: "<p>\n  Component first doc paragraph.\nStill first paragraph.</p>\n",
-               body: "<p>\nSecond paragraph.</p>\n<h2>\nExamples</h2>" <> examples
-             } =
+      assert %Doc{header: header, body: body} =
                "component.story.exs" |> compile_story() |> Doc.fetch_doc_as_html()
 
-      assert examples =~ ~s[<span class="nf">.component</span>]
-      assert examples =~ ~s[<span class="nc">Component</span>]
-      assert examples =~ ~s[<span class="ss">:cool</span>]
-      assert examples =~ ~s[<span class="ss">:boring</span>]
+      assert header == "<p>Component first doc paragraph.\nStill first paragraph.</p>"
+      assert body =~ "<p>Second paragraph.</p>"
+      assert body =~ "<h2>Examples</h2>"
+      assert body =~ ~s[<span class="nf">.component</span>]
+      assert body =~ ~s[<span class="nc">Component</span>]
+      assert body =~ ~s[<span class="ss">:cool</span>]
+      assert body =~ ~s[data-group-id=]
+      assert body =~ ~s[<span class="ss">:boring</span>]
     end
 
+    @tag story: "US-PSB-MD-14"
     test "it returns a live component documentation" do
-      assert "live_component.story.exs" |> compile_story() |> Doc.fetch_doc_as_html() == %Doc{
-               header: "<p>\n  LiveComponent first doc paragraph.\nStill first paragraph.</p>\n",
-               body: "<p>\nSecond paragraph.</p>\n"
-             }
+      assert %Doc{header: header, body: body} =
+               "live_component.story.exs" |> compile_story() |> Doc.fetch_doc_as_html()
+
+      assert header == "<p>LiveComponent first doc paragraph.\nStill first paragraph.</p>"
+      assert body == "<p>Second paragraph.</p>"
     end
 
+    @tag story: "US-PSB-MD-15"
     test "returns no body for a single line documentation" do
-      assert "b_folder/all_types_component.story.exs"
-             |> compile_story()
-             |> Doc.fetch_doc_as_html() ==
-               %Doc{
-                 header: "<p>\n  Component mixing any attribute possible types.</p>\n",
-                 body: nil
-               }
+      assert %Doc{header: header, body: nil} =
+               "b_folder/all_types_component.story.exs"
+               |> compile_story()
+               |> Doc.fetch_doc_as_html()
+
+      assert header == "<p>Component mixing any attribute possible types.</p>"
     end
 
+    @tag story: "US-PSB-MD-16"
     test "it returns nil when there is no doc" do
       assert "let/let_live_component.story.exs" |> compile_story() |> Doc.fetch_doc_as_html() ==
                nil
     end
 
+    @tag story: "US-PSB-MD-17"
     test "it returns [] when function doc has not yet been compiled" do
       defmodule NoDocComponent do
         use Phoenix.Component
@@ -62,6 +68,7 @@ defmodule PhoenixStorybook.Stories.DocTest do
                "could not fetch function docs from PhoenixStorybook.Stories.DocTest.NoDocComponent"
     end
 
+    @tag story: "US-PSB-MD-18"
     test "it returns [] when live_component doc has not yet been compiled" do
       defmodule NoDocLiveComponent do
         use Phoenix.LiveComponent
@@ -82,6 +89,7 @@ defmodule PhoenixStorybook.Stories.DocTest do
                "could not fetch module doc from PhoenixStorybook.Stories.DocTest.NoDocLiveComponent"
     end
 
+    @tag story: "US-PSB-MD-19"
     test "it does not crash with css and untyped code blocks" do
       %Doc{header: header, body: body} =
         "event/event_component.story.exs"

@@ -9,7 +9,9 @@
 >
   <head>
     <meta charset="utf-8" />
-    <script nonce={csp_nonce(@conn, :script)}><%= raw(color_mode_bootstrap()) %></script>
+    <script nonce={csp_nonce(@conn, :script)}>
+      <%= raw(color_mode_bootstrap()) %>
+    </script>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta
       name="viewport"
