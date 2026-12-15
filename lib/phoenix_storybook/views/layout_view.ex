@@ -7,7 +7,7 @@ defmodule PhoenixStorybook.LayoutView do
   embed_templates "../templates/layout/*"
 
   alias Makeup.Styles.HTML.StyleMap
-  alias Phoenix.LiveView.{JS, Socket}
+  alias Phoenix.LiveView.{JS, Socket, TagEngine}
   alias PhoenixStorybook.{AssetHelpers, JSAssets}
   alias PhoenixStorybook.{FolderEntry, StoryEntry}
   alias PhoenixStorybook.ThemeHelpers
@@ -271,6 +271,109 @@ defmodule PhoenixStorybook.LayoutView do
       assigns ->
         Map.get(assigns, assign)
     end
+  end
+
+  @doc "Whether the backend supplies the preview container presentation."
+  def owned_preview_container?(backend), do: backend.config(:owned_preview_container) != nil
+
+  @doc "Whether the backend supplies the standalone preview document."
+  def owned_preview?(source), do: storybook_setting(source, :owned_preview_document) != nil
+
+  @doc "Renders the configured standalone document with its existing lifecycle inputs."
+  def render_owned_preview(assigns) do
+    source = assigns.conn
+
+    container =
+      if assigns[:story],
+        do: normalize_story_container(assigns.story.container()),
+        else: {:div, []}
+
+    user_script =
+      if path = storybook_js_path(source) do
+        %{
+          src: application_static_path(path) <> storybook_js_hash(source),
+          type: storybook_js_type(source)
+        }
+      end
+
+    assigns =
+      assigns
+      |> Map.put_new(:__changed__, nil)
+      |> assign(%{
+        live_socket_path: live_socket_path(source),
+        root_class: root_class(source, assigns),
+        sandbox_class: sandbox_class(source, container, assigns),
+        sandbox_attributes: sandbox_attributes(source, container, assigns),
+        script_nonce: csp_nonce(source, :script),
+        style_nonce: csp_nonce(source, :style),
+        csrf_token: if(csrf?(source), do: get_csrf_token(), else: nil),
+        user_script: user_script,
+        iframe_script: asset_path(source, :iframejs),
+        defer_iframe_script: storybook_js_type(source) == "module"
+      })
+
+    invoke_preview_callback(
+      storybook_setting(source, :owned_preview_document),
+      assigns,
+      :owned_preview_document
+    )
+  end
+
+  @doc "Renders a preview container, preserving the standard presentation by default."
+  attr :backend_module, :any, required: true
+  attr :kind, :atom, required: true
+  attr :id, :any, default: nil
+  attr :theme_class, :any, default: nil
+  attr :container_options, :list, default: []
+  attr :sandbox_attributes, :list, default: []
+  attr :csp_nonce, :any, default: nil
+  attr :inner_content, :any, required: true
+
+  def preview_container(assigns) do
+    case assigns.backend_module.config(:owned_preview_container) do
+      nil ->
+        {classes, options} = Keyword.pop(assigns.container_options, :class)
+        {option_id, options} = Keyword.pop(options, :id)
+
+        assigns =
+          assign(assigns,
+            classes: classes,
+            options: options,
+            container_id: assigns.id || option_id
+          )
+
+        ~H"""
+        <div id={@container_id} {@options} class={[@classes, @theme_class]} {@sandbox_attributes}>
+          {@inner_content}
+        </div>
+        """
+
+      callback ->
+        invoke_preview_callback(callback, assigns, :owned_preview_container)
+    end
+  end
+
+  defp invoke_preview_callback({module, function}, assigns, option)
+       when is_atom(module) and is_atom(function) do
+    unless Code.ensure_loaded?(module) and function_exported?(module, function, 1) do
+      raise ArgumentError, "#{option} must name an exported function component with arity one"
+    end
+
+    result =
+      TagEngine.component(
+        Function.capture(module, function, 1),
+        assigns,
+        {__MODULE__, __ENV__.function, __ENV__.file, __ENV__.line}
+      )
+
+    case result do
+      %Phoenix.LiveView.Rendered{} -> result
+      _ -> raise ArgumentError, "#{option} must return Phoenix.LiveView.Rendered"
+    end
+  end
+
+  defp invoke_preview_callback(_callback, _assigns, option) do
+    raise ArgumentError, "#{option} must be a {module, function} callback"
   end
 
   @default_div_class "psb:flex psb:flex-col psb:items-center psb:gap-y-[5px] psb:p-[5px]"

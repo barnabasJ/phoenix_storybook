@@ -108,26 +108,37 @@ defmodule PhoenixStorybook.Story.PlaygroundPreviewLive do
       )
 
     ~H"""
-    <div id="psb-playground-preview-live" style="width: 100%; height: 100%;">
-      <div
+    <div
+      id="psb-playground-preview-live"
+      style={
+        unless LayoutView.owned_preview_container?(@backend_module), do: "width: 100%; height: 100%;"
+      }
+    >
+      <LayoutView.preview_container
+        backend_module={@backend_module}
+        kind={:playground}
         id="psb-playground-sandbox"
-        class={[
-          LayoutView.sandbox_class(
+        theme_class={@color_mode_class}
+        container_options={[
+          class:
+            LayoutView.sandbox_class(
+              @socket,
+              LayoutView.normalize_story_container(@story.container()),
+              assigns
+            ),
+          style:
+            "display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; gap: 5px; height: 100%; width: 100%; padding: 10px;"
+        ]}
+        sandbox_attributes={
+          LayoutView.sandbox_attributes(
             @socket,
             LayoutView.normalize_story_container(@story.container()),
             assigns
-          ),
-          @color_mode_class
-        ]}
-        style="display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; gap: 5px; height: 100%; width: 100%; padding: 10px;"
-        {LayoutView.sandbox_attributes(
-          @socket,
-          LayoutView.normalize_story_container(@story.container()),
-          assigns
-        )}
-      >
-        {ComponentRenderer.render(@context)}
-      </div>
+          )
+        }
+        csp_nonce={LayoutView.csp_nonce(@socket, :style)}
+        inner_content={ComponentRenderer.render(@context)}
+      />
     </div>
     """
   end

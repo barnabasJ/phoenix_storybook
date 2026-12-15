@@ -137,21 +137,22 @@ defmodule PhoenixStorybook.Story.ComponentIframeLive do
             "topic" => @topic,
             "backend_module" => @backend_module
           },
-          container: {:div, style: "height: 100vh; width: 100wh;"}
+          container:
+            if(LayoutView.owned_preview_container?(@backend_module),
+              do: {:div, []},
+              else: {:div, style: "height: 100vh; width: 100wh;"}
+            )
         )}
       <% else %>
-        <% {classes, iframe_opts} = Keyword.pop(@iframe_opts, :class) %>
-        <div
-          {iframe_opts}
-          class={[classes, @color_mode_class]}
-          {LayoutView.sandbox_attributes(
-            @socket,
-            {:div, @iframe_opts},
-            assigns
-          )}
-        >
-          {ComponentRenderer.render(@context)}
-        </div>
+        <LayoutView.preview_container
+          backend_module={@backend_module}
+          kind={:iframe}
+          theme_class={@color_mode_class}
+          container_options={@iframe_opts}
+          sandbox_attributes={LayoutView.sandbox_attributes(@socket, {:div, @iframe_opts}, assigns)}
+          csp_nonce={LayoutView.csp_nonce(@socket, :style)}
+          inner_content={ComponentRenderer.render(@context)}
+        />
       <% end %>
     <% end %>
     """
@@ -165,14 +166,33 @@ defmodule PhoenixStorybook.Story.ComponentIframeLive do
     assigns =
       assigns
       |> assign(:example_live_id, id || "example-#{story_id(assigns.story)}-#{theme}")
+      |> assign(:example_preview_options, container_opts)
       |> assign(:example_container, {:div, example_container_opts(assigns, container_opts)})
 
     ~H"""
-    {live_render(@socket, @story,
-      id: @example_live_id,
-      session: %{"theme" => @theme},
-      container: @example_container
-    )}
+    <%= if LayoutView.owned_preview_container?(@backend_module) do %>
+      <LayoutView.preview_container
+        backend_module={@backend_module}
+        kind={:iframe}
+        theme_class={@color_mode_class}
+        container_options={@example_preview_options}
+        sandbox_attributes={LayoutView.sandbox_attributes(@socket, @example_container, assigns)}
+        csp_nonce={LayoutView.csp_nonce(@socket, :style)}
+        inner_content={
+          live_render(@socket, @story,
+            id: @example_live_id,
+            session: %{"theme" => @theme},
+            container: {:div, []}
+          )
+        }
+      />
+    <% else %>
+      {live_render(@socket, @story,
+        id: @example_live_id,
+        session: %{"theme" => @theme},
+        container: @example_container
+      )}
+    <% end %>
     """
   end
 

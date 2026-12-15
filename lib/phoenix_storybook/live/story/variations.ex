@@ -217,9 +217,15 @@ defmodule PhoenixStorybook.Story.Variations do
       )
 
     inner_content = ~H"""
-    <div id="psb-iframe-container" style={@iframe_opts[:style]} class={@color_mode_class}>
-      {ComponentRenderer.render(@rendering_context)}
-    </div>
+    <LayoutView.preview_container
+      backend_module={@backend_module}
+      kind={:srcdoc}
+      id="psb-iframe-container"
+      theme_class={@color_mode_class}
+      container_options={[style: @iframe_opts[:style]]}
+      csp_nonce={LayoutView.csp_nonce(@socket, :style)}
+      inner_content={ComponentRenderer.render(@rendering_context)}
+    />
     """
 
     assigns
