@@ -123,6 +123,10 @@ defmodule MyAppWeb.Storybook do
     # This CSS class will be put on storybook container elements where your own styles should
     # prevail. See the `guides/sandboxing.md` guide for more details.
     sandbox_class: "my-app",
+    # Optional function components for isolated preview presentation.
+    # See guides/sandboxing.md for callback inputs and lifecycle requirements.
+    owned_preview_document: nil,
+    owned_preview_container: nil,
 
     # Base URL used to build source file permalinks in the source tab.
     # Recommended value includes `/blob/<branch>` (GitHub) or `/-/blob/<branch>` (GitLab).

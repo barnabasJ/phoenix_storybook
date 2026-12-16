@@ -152,3 +152,71 @@ defmodule MyAppWeb.Storybook.Components.Button do
  # ...
 end
 ```
+
+## Owning an isolated preview document
+
+Scoped CSS prevents most selector clashes. It does not remove the Storybook
+stylesheet, font stylesheet or layout wrappers from an iframe document.
+For a preview that must own those inputs, configure function components:
+
+```elixir
+use PhoenixStorybook,
+  otp_app: :example,
+  owned_preview_document: {Example.Preview, :document},
+  owned_preview_container: {Example.Preview, :container}
+```
+
+Each callback must name an exported arity-one function component and return
+`Phoenix.LiveView.Rendered`. Invalid callback shapes, missing functions and
+other return values raise. Returning a live component or raw HTML is invalid. Only an absent option or `nil` retains the standard
+presentation. `false` is invalid for either option.
+
+The document callback replaces the standalone HTML document after the doctype.
+It applies to direct iframe routes, visual-test routes and
+component variation srcdoc documents. The visual-test index retains its existing
+inline wrappers, heading styles and variation containers inside that document.
+These options do not replace the visual-test index presentation.
+
+The callback receives the original layout assigns and prepared `live_socket_path`, `root_class`, `sandbox_class`,
+`sandbox_attributes`, `script_nonce`, `style_nonce`, `csrf_token`, `user_script`
+(`nil` or a map with `src` and `type`), `iframe_script` and `defer_iframe_script`.
+`live_socket_path` is iodata and can be used directly as an HTML attribute value.
+The callback owns the HTML root, head, body, CSS and fonts. Preserve the
+socket attribute, CSRF element, CSP nonces, scripts, selected theme and `inner_content`. For example:
+
+```elixir
+def document(assigns) do
+  ~H"""
+  <html lang="en" class={@root_class} phx-socket={@live_socket_path}>
+    <head>
+      <meta :if={@csrf_token} name="csrf-token" content={@csrf_token} />
+      <script :if={@user_script} nonce={@script_nonce} phx-track-static
+        type={@user_script.type} src={@user_script.src}></script>
+      <script nonce={@script_nonce} defer={@defer_iframe_script}
+        src={@iframe_script}></script>
+      <link rel="stylesheet" nonce={@style_nonce} href="/assets/preview.css" />
+    </head>
+    <body class={@sandbox_class} {@sandbox_attributes}>{@inner_content}</body>
+  </html>
+  """
+end
+```
+
+The container callback receives `kind` (`:iframe`, `:srcdoc`, `:playground`),
+`id`, `theme_class`, `container_options`, `sandbox_attributes`, `csp_nonce` and
+`inner_content`. Examples and direct component iframes both use `kind: :iframe`;
+`kind` identifies the rendering context, not the story type. Example
+`container_options` include the story class without the selected color-mode class;
+`theme_class` supplies that class separately. Example callbacks also receive
+`sandbox_attributes` for the selected theme. Preserve identifiers, caller options,
+theme attributes and content. The callback may translate the standard geometry
+into caller-owned CSS. With this option, the direct iframe playground retains its LiveView root
+element without its standard inline dimensions. The playground preview also
+retains its lifecycle identifier without its outer inline dimensions.
+
+Normal inline variations share the chrome document and retain their standard
+renderer. Use the existing story `container/0` callback with `:iframe` for
+document isolation. Playground selects the iframe path only for literal
+`:iframe`; `{:iframe, opts}` still takes its existing inline playground path.
+These callbacks add no new color-mode storage or bootstrap protocol.
+
